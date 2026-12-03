@@ -2,7 +2,1062 @@
 <html lang="de">
 <head>
   <meta charset="UTF-8" />
-  <title>OBS Stream Overlay - NETTO-GEHALT</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stream Overlay Studio – TikTok & OBS Banner Editor</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Montserrat & Kanit für extrem fette, knackige Stream-Typografie -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Kanit:ital,wght@0,800;0,900;1,800;1,900&family=Montserrat:ital,wght@0,800;0,900;1,800;1,900&display=swap" rel="stylesheet" />
+
+  <style>
+    /* Basis-Styling & transparente OBS-Fähigkeit */
+    :root {
+      --top-bg: #0c192c;
+      --top-border: #1ea7fd;
+      --top-accent-left: #1ea7fd;
+      --top-accent-right: #ff8c00;
+      --top-text: #ffffff;
+      --bottom-bg-start: #ffe11b;
+      --bottom-bg-end: #ff9d00;
+      --bottom-border: #e07b00;
+      --bottom-text: #111317;
+      --cta-bg-start: #ffffff;
+      --cta-bg-end: #e9edf3;
+      --cta-border: #cfd6e0;
+      --cta-icon-bg: #2684ff;
+      --cta-text: #111317;
+      --overlay-scale: 1;
+      --skew-angle: -16deg;
+      --unskew-angle: 16deg;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* Schachbrett-Hintergrund nur im Editor-Modus zur Vorschau von Transparenz */
+    body.editor-mode {
+      background-color: #0f1117;
+      background-image:
+        radial-gradient(circle at 20% 20%, rgba(168, 85, 247, 0.16), transparent 45%),
+        radial-gradient(circle at 80% 30%, rgba(59, 130, 246, 0.14), transparent 45%),
+        linear-gradient(45deg, #161922 25%, transparent 25%),
+        linear-gradient(-45deg, #161922 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #161922 75%),
+        linear-gradient(-45deg, transparent 75%, #161922 75%);
+      background-size: 100% 100%, 100% 100%, 28px 28px, 28px 28px, 28px 28px, 28px 28px;
+      background-position: 0 0, 0 0, 0 0, 0 14px, 14px -14px, -14px 0;
+    }
+
+    /* Reiner OBS-Modus: 100% echter Alphakanal */
+    body.obs-mode {
+      background: transparent !important;
+      background-color: rgba(0, 0, 0, 0) !important;
+      overflow: hidden;
+    }
+
+    /* Overlay-Container & Skalierung */
+    #overlay-stage {
+      width: 100%;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2rem 1rem;
+      transition: justify-content 0.25s ease, padding 0.25s ease;
+    }
+
+    body.editor-mode #overlay-stage {
+      padding-right: 420px; /* Platz für die rechte Sidebar auf Desktop */
+    }
+
+    @media (max-width: 1024px) {
+      body.editor-mode #overlay-stage {
+        padding-right: 1rem;
+        padding-bottom: 460px;
+      }
+    }
+
+    #overlay-wrapper {
+      transform: scale(var(--overlay-scale));
+      transform-origin: center center;
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    /* 1. Obere geneigte Leiste mit versetztem Cyan-Rahmen links/oben & orangem Keil rechts */
+    .banner-top-container {
+      position: relative;
+      z-index: 2;
+      margin-bottom: -10px;
+      filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.35));
+    }
+
+    /* Hellblauer Akzent-Balken hinter der linken schrägen Kante (bündig oben/unten) */
+    .banner-top-accent-left {
+      position: absolute;
+      top: 0;
+      left: -13px;
+      bottom: 0;
+      width: 34px;
+      background: var(--top-accent-left);
+      transform: skewX(var(--skew-angle));
+      border-radius: 7px;
+      z-index: 1;
+      transition: background 0.2s ease, transform 0.2s ease;
+    }
+
+    /* Oranger Akzent-Keil rechts hinter der oberen Leiste */
+    .banner-top-accent-right {
+      position: absolute;
+      top: 5px;
+      right: -13px;
+      bottom: -3px;
+      width: 34px;
+      background: var(--top-accent-right);
+      transform: skewX(var(--skew-angle));
+      border-radius: 7px;
+      z-index: 1;
+      transition: background 0.2s ease, transform 0.2s ease;
+    }
+
+    .banner-top {
+      position: relative;
+      z-index: 2;
+      background: var(--top-bg);
+      border: 2.5px solid var(--top-border);
+      border-radius: 8px;
+      padding: 10px 38px;
+      transform: skewX(var(--skew-angle));
+      box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.14);
+      transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+    }
+
+    .banner-top-text {
+      transform: skewX(var(--unskew-angle));
+      font-family: 'Kanit', 'Montserrat', sans-serif;
+      font-weight: 900;
+      font-style: italic;
+      font-size: clamp(1.35rem, 3.2vw, 2.35rem);
+      line-height: 1.08;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      color: var(--top-text);
+      text-align: center;
+      text-shadow: 0 3px 6px rgba(0, 0, 0, 0.45);
+      white-space: nowrap;
+      transition: transform 0.2s ease;
+    }
+
+    /* 2. Untere größere goldgelb-orange Hauptleiste */
+    .banner-bottom-container {
+      position: relative;
+      z-index: 3;
+      filter: drop-shadow(0 12px 22px rgba(0, 0, 0, 0.4));
+    }
+
+    .banner-bottom {
+      position: relative;
+      background: linear-gradient(180deg, var(--bottom-bg-start) 0%, var(--bottom-bg-end) 100%);
+      border: 3px solid var(--bottom-border);
+      border-radius: 12px;
+      padding: 14px 48px;
+      transform: skewX(var(--skew-angle));
+      box-shadow:
+        0 6px 0 var(--bottom-border),
+        inset 0 3px 0 rgba(255, 255, 255, 0.55);
+      transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+    }
+
+    .banner-bottom-text {
+      transform: skewX(var(--unskew-angle));
+      font-family: 'Kanit', 'Montserrat', sans-serif;
+      font-weight: 900;
+      font-style: italic;
+      font-size: clamp(1.9rem, 4.8vw, 3.55rem);
+      line-height: 1.04;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      color: var(--bottom-text);
+      text-shadow: 0 2px 0 rgba(255, 255, 255, 0.35);
+      white-space: nowrap;
+      transition: transform 0.2s ease;
+    }
+
+    /* 3. Weißes abgerundetes Call-to-Action-Badge darunter */
+    .banner-cta-container {
+      position: relative;
+      z-index: 4;
+      margin-top: 14px;
+      filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.32));
+    }
+
+    .banner-cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      background: linear-gradient(180deg, var(--cta-bg-start) 0%, var(--cta-bg-end) 100%);
+      border: 2.5px solid var(--cta-border);
+      border-radius: 12px;
+      padding: 8px 22px 8px 12px;
+      box-shadow:
+        0 4px 0 #b8c2d1,
+        inset 0 2px 0 #ffffff;
+      transition: background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .cta-icon-box {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      background: var(--cta-icon-bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+      transition: background 0.2s ease;
+    }
+
+    .banner-cta-text {
+      font-family: 'Kanit', 'Montserrat', sans-serif;
+      font-weight: 900;
+      font-size: clamp(0.95rem, 2.1vw, 1.42rem);
+      line-height: 1.1;
+      letter-spacing: 0.025em;
+      text-transform: uppercase;
+      color: var(--cta-text);
+      white-space: nowrap;
+    }
+
+    /* Schwebender Wiederherstellungs-Button im OBS-Modus (extrem dezent) */
+    #obs-restore-btn {
+      position: fixed;
+      bottom: 14px;
+      right: 14px;
+      z-index: 9999;
+      opacity: 0.22;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    #obs-restore-btn:hover {
+      opacity: 1;
+      transform: scale(1.04);
+    }
+
+    /* Custom Scrollbar für das Editor-Panel */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.4);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.6);
+    }
+  </style>
+</head>
+<body class="editor-mode text-slate-100 antialiased">
+
+  <!-- =====================================================================
+       LIVE-OVERLAY BÜHNE (Wird in OBS abgegriffen)
+       ===================================================================== -->
+  <main id="overlay-stage" class="justify-center">
+    <div id="overlay-wrapper" aria-live="polite">
+      <!-- Zeile 1: Geneigte dunkelblaue Leiste mit hellblauem Balken links/oben & orangem Balken rechts -->
+      <div id="row-top-wrap" class="banner-top-container">
+        <div class="banner-top-accent-left"></div>
+        <div class="banner-top-accent-right"></div>
+        <div class="banner-top">
+          <div id="preview-line1" class="banner-top-text">ICH ERRATE DEIN</div>
+        </div>
+      </div>
+
+      <!-- Zeile 2: Größere geneigte goldgelb-orange Leiste -->
+      <div id="row-bottom-wrap" class="banner-bottom-container">
+        <div class="banner-bottom">
+          <div id="preview-line2" class="banner-bottom-text">NETTO-GEHALT</div>
+        </div>
+      </div>
+
+      <!-- Zeile 3: Weißes Call-to-Action-Badge mit blauem Sprechblasen-Icon -->
+      <div id="row-cta-wrap" class="banner-cta-container">
+        <div class="banner-cta">
+          <div class="cta-icon-box" aria-hidden="true">
+            <!-- Sprechblase mit 3 Punkten -->
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+              <path d="M4 5.5C4 4.11929 5.11929 3 6.5 3H17.5C18.8807 3 20 4.11929 20 5.5V14.5C20 15.8807 18.8807 17 17.5 17H9.41421L5.70711 20.7071C5.07714 21.3371 4 20.8909 4 20V5.5Z" fill="white"/>
+              <circle cx="8.5" cy="10" r="1.35" fill="#2684FF"/>
+              <circle cx="12" cy="10" r="1.35" fill="#2684FF"/>
+              <circle cx="15.5" cy="10" r="1.35" fill="#2684FF"/>
+            </svg>
+          </div>
+          <div id="preview-cta" class="banner-cta-text">KOMMENTIERE BERUF UND ALTER</div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- =====================================================================
+       SCHWEBENDER BUTTON FÜR DEN OBS-MODUS (Jederzeit zurück zum Editor)
+       ===================================================================== -->
+  <button
+    id="obs-restore-btn"
+    type="button"
+    onclick="toggleObsMode(false)"
+    title="Editor wieder einblenden (Taste H)"
+    class="hidden items-center gap-2 rounded-full bg-slate-900/90 border border-slate-700 px-3.5 py-2 text-xs font-semibold text-white shadow-lg backdrop-blur-md cursor-pointer"
+  >
+    <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+      <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+    </svg>
+    <span>Editor (H)</span>
+  </button>
+
+  <!-- =====================================================================
+       STEUERUNGS-PANEL (EDITOR SIDEBAR / MOBILE DRAWER)
+       ===================================================================== -->
+  <aside
+    id="editor-panel"
+    class="fixed bottom-0 right-0 lg:top-0 lg:h-screen w-full lg:w-[400px] max-h-[58vh] lg:max-h-screen bg-slate-900/95 border-t lg:border-t-0 lg:border-l border-slate-800 shadow-2xl backdrop-blur-xl z-50 flex flex-col"
+  >
+    <!-- Header -->
+    <div class="flex items-center justify-between px-4 py-3.5 border-b border-slate-800 shrink-0">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center text-slate-950 font-black italic text-sm shadow">
+          LIVE
+        </div>
+        <div>
+          <h1 class="text-sm font-bold text-white leading-tight">Stream Overlay Studio</h1>
+          <p class="text-[11px] text-slate-400">TikTok, Twitch & OBS Browser-Source</p>
+        </div>
+      </div>
+
+      <!-- Schnell-Aktionen: Animation & OBS-Modus -->
+      <div class="flex items-center gap-1.5">
+        <button
+          id="btn-toggle-anim"
+          type="button"
+          onclick="toggleOverlayVisibility()"
+          title="Overlay ein-/ausblenden (Leertaste)"
+          class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 transition cursor-pointer flex items-center gap-1"
+        >
+          <span id="anim-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <span id="anim-label">Sichtbar</span>
+        </button>
+
+        <button
+          type="button"
+          onclick="toggleObsMode(true)"
+          title="UI ausblenden & Hintergrund transparent schalten (Taste H)"
+          class="px-3 py-1.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-bold shadow transition cursor-pointer"
+        >
+          OBS-Modus
+        </button>
+      </div>
+    </div>
+
+    <!-- Scrollbarer Inhalt -->
+    <div class="flex-1 overflow-y-auto p-4 space-y-5">
+
+      <!-- 1. LIVE-TEXTE -->
+      <section class="space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">1. Texte in Echtzeit</h2>
+          <span class="text-[11px] text-slate-500">Leertaste = Ein/Aus</span>
+        </div>
+
+        <div class="space-y-2.5">
+          <div>
+            <label for="input-line1" class="block text-xs font-medium text-slate-300 mb-1">Zeile 1 (Obere Leiste)</label>
+            <input
+              id="input-line1"
+              type="text"
+              value="ICH ERRATE DEIN"
+              placeholder="z.B. ICH ERRATE DEIN"
+              class="w-full rounded-xl bg-slate-950 border border-slate-700/80 px-3 py-2 text-sm text-white font-semibold focus:outline-none focus:border-sky-500 transition"
+            />
+          </div>
+
+          <div>
+            <label for="input-line2" class="block text-xs font-medium text-slate-300 mb-1">Zeile 2 (Große Hauptleiste)</label>
+            <input
+              id="input-line2"
+              type="text"
+              value="NETTO-GEHALT"
+              placeholder="z.B. NETTO-GEHALT"
+              class="w-full rounded-xl bg-slate-950 border border-slate-700/80 px-3 py-2 text-sm text-white font-semibold focus:outline-none focus:border-amber-400 transition"
+            />
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label for="input-cta" class="block text-xs font-medium text-slate-300">Zeile 3 (Call-to-Action Badge)</label>
+              <label class="inline-flex items-center gap-1.5 text-[11px] text-slate-400 cursor-pointer">
+                <input id="toggle-cta" type="checkbox" checked class="rounded accent-sky-500" />
+                Anzeigen
+              </label>
+            </div>
+            <input
+              id="input-cta"
+              type="text"
+              value="KOMMENTIERE BERUF UND ALTER"
+              placeholder="z.B. KOMMENTIERE BERUF UND ALTER"
+              class="w-full rounded-xl bg-slate-950 border border-slate-700/80 px-3 py-2 text-sm text-white font-semibold focus:outline-none focus:border-sky-500 transition"
+            />
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. TEXT-PRESETS & VORLAGEN -->
+      <section class="space-y-2.5 pt-2 border-t border-slate-800">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">2. Stream-Presets</h2>
+          <button
+            type="button"
+            onclick="saveCurrentAsPreset()"
+            class="text-xs font-semibold text-sky-400 hover:text-sky-300 cursor-pointer"
+          >
+            + Aktuell speichern
+          </button>
+        </div>
+
+        <div id="preset-list" class="grid grid-cols-1 gap-2">
+          <!-- Wird per JS befüllt -->
+        </div>
+      </section>
+
+      <!-- 3. FARB-THEMES & INDIVIDUELLE FARBEN -->
+      <section class="space-y-3 pt-2 border-t border-slate-800">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">3. Farb-Themes & Design</h2>
+
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="applyTheme('original')" class="flex items-center gap-2 p-2 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-700/80 text-left transition cursor-pointer">
+            <span class="w-4 h-4 rounded-full bg-gradient-to-tr from-[#102033] via-[#1e96fc] to-[#ffc800] shrink-0"></span>
+            <span class="text-xs font-semibold text-slate-200 truncate">Original Gold</span>
+          </button>
+
+          <button type="button" onclick="applyTheme('debate')" class="flex items-center gap-2 p-2 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-700/80 text-left transition cursor-pointer">
+            <span class="w-4 h-4 rounded-full bg-gradient-to-tr from-[#991b1b] via-[#ef4444] to-[#ffffff] shrink-0"></span>
+            <span class="text-xs font-semibold text-slate-200 truncate">Debatte Rot/Weiß</span>
+          </button>
+
+          <button type="button" onclick="applyTheme('gaming')" class="flex items-center gap-2 p-2 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-700/80 text-left transition cursor-pointer">
+            <span class="w-4 h-4 rounded-full bg-gradient-to-tr from-[#2e1065] via-[#a855f7] to-[#22d3ee] shrink-0"></span>
+            <span class="text-xs font-semibold text-slate-200 truncate">Gaming Lila/Cyan</span>
+          </button>
+
+          <button type="button" onclick="applyTheme('toxic')" class="flex items-center gap-2 p-2 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-700/80 text-left transition cursor-pointer">
+            <span class="w-4 h-4 rounded-full bg-gradient-to-tr from-[#090d16] via-[#10b981] to-[#a3e635] shrink-0"></span>
+            <span class="text-xs font-semibold text-slate-200 truncate">Neon Emerald</span>
+          </button>
+        </div>
+
+        <!-- Eigene Farbwähler -->
+        <details class="group rounded-xl bg-slate-950/70 border border-slate-800 p-2.5">
+          <summary class="text-xs font-semibold text-slate-300 cursor-pointer select-none flex items-center justify-between">
+            <span>Eigene Farben anpassen</span>
+            <span class="text-slate-500 group-open:rotate-180 transition-transform">▼</span>
+          </summary>
+          <div class="grid grid-cols-2 gap-2.5 mt-3 pt-2.5 border-t border-slate-800/80 text-xs">
+            <label class="flex items-center justify-between bg-slate-900 px-2.5 py-1.5 rounded-lg">
+              <span class="text-slate-400">Oben Balken</span>
+              <input type="color" id="color-top-bg" value="#0c192c" class="w-6 h-6 rounded cursor-pointer bg-transparent border-0" />
+            </label>
+            <label class="flex items-center justify-between bg-slate-900 px-2.5 py-1.5 rounded-lg">
+              <span class="text-slate-400">Links Keil</span>
+              <input type="color" id="color-top-accent-left" value="#1ea7fd" class="w-6 h-6 rounded cursor-pointer bg-transparent border-0" />
+            </label>
+            <label class="flex items-center justify-between bg-slate-900 px-2.5 py-1.5 rounded-lg">
+              <span class="text-slate-400">Rechts Keil</span>
+              <input type="color" id="color-top-accent" value="#ff8c00" class="w-6 h-6 rounded cursor-pointer bg-transparent border-0" />
+            </label>
+            <label class="flex items-center justify-between bg-slate-900 px-2.5 py-1.5 rounded-lg">
+              <span class="text-slate-400">Oben Text</span>
+              <input type="color" id="color-top-text" value="#ffffff" class="w-6 h-6 rounded cursor-pointer bg-transparent border-0" />
+            </label>
+            <label class="flex items-center justify-between bg-slate-900 px-2.5 py-1.5 rounded-lg">
+              <span class="text-slate-400">Unten Start</span>
+              <input type="color" id="color-bottom-start" value="#ffe11b" class="w-6 h-6 rounded cursor-pointer bg-transparent border-0" />
+            </label>
+            <label class="flex items-center justify-between bg-slate-900 px-2.5 py-1.5 rounded-lg">
+              <span class="text-slate-400">Unten Ende</span>
+              <input type="color" id="color-bottom-end" value="#ff9d00" class="w-6 h-6 rounded cursor-pointer bg-transparent border-0" />
+            </label>
+            <label class="flex items-center justify-between bg-slate-900 px-2.5 py-1.5 rounded-lg">
+              <span class="text-slate-400">Unten Text</span>
+              <input type="color" id="color-bottom-text" value="#111317" class="w-6 h-6 rounded cursor-pointer bg-transparent border-0" />
+            </label>
+            <label class="flex items-center justify-between bg-slate-900 px-2.5 py-1.5 rounded-lg">
+              <span class="text-slate-400">CTA Icon</span>
+              <input type="color" id="color-cta-icon" value="#2684ff" class="w-6 h-6 rounded cursor-pointer bg-transparent border-0" />
+            </label>
+          </div>
+        </details>
+      </section>
+
+      <!-- 4. SKALIERUNG & POSITIONIERUNG (9:16 TikTok / 16:9) -->
+      <section class="space-y-3 pt-2 border-t border-slate-800">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">4. Größe, Neigung & Position</h2>
+          <span id="scale-value-label" class="text-xs font-bold text-sky-400">100%</span>
+        </div>
+
+        <input
+          id="input-scale"
+          type="range"
+          min="50"
+          max="150"
+          value="100"
+          class="w-full accent-sky-500 cursor-pointer"
+        />
+
+        <div class="space-y-1">
+          <div class="flex items-center justify-between text-[11px] text-slate-400">
+            <span>Neigungswinkel (Kursiv-Balken)</span>
+            <span id="skew-value-label" class="font-semibold text-slate-300">-16°</span>
+          </div>
+          <input
+            id="input-skew"
+            type="range"
+            min="-26"
+            max="0"
+            value="-16"
+            class="w-full accent-sky-500 cursor-pointer"
+          />
+        </div>
+
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" data-align="top" onclick="setAlignment('top')" class="align-btn py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs font-semibold text-slate-300 hover:bg-slate-800 transition cursor-pointer">
+            Oben (9:16)
+          </button>
+          <button type="button" data-align="center" onclick="setAlignment('center')" class="align-btn py-2 rounded-xl bg-sky-500/20 border border-sky-500 text-xs font-semibold text-sky-300 transition cursor-pointer">
+            Mitte
+          </button>
+          <button type="button" data-align="bottom" onclick="setAlignment('bottom')" class="align-btn py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs font-semibold text-slate-300 hover:bg-slate-800 transition cursor-pointer">
+            Unten
+          </button>
+        </div>
+      </section>
+
+      <!-- 5. EXPORT FÜR OBS STUDIO -->
+      <section class="space-y-2.5 pt-2 border-t border-slate-800">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">5. OBS Studio Export</h2>
+        <p class="text-[11px] text-slate-400 leading-relaxed">
+          Lade deine aktuelle Konfiguration als saubere, eigenständige HTML-Datei herunter und füge sie in OBS als <strong>Lokale Browser-Quelle</strong> hinzu.
+        </p>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <button
+            type="button"
+            onclick="downloadStandaloneObsHtml()"
+            class="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-slate-950 font-extrabold text-xs shadow-lg transition cursor-pointer flex items-center justify-center gap-1.5"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            <span>OBS-HTML Download</span>
+          </button>
+
+          <button
+            type="button"
+            onclick="copyConfigJson()"
+            class="w-full py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold text-xs transition cursor-pointer flex items-center justify-center gap-1.5"
+          >
+            <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+            </svg>
+            <span>Config kopieren</span>
+          </button>
+        </div>
+      </section>
+    </div>
+  </aside>
+
+  <!-- Toast-Benachrichtigung (kein alert()) -->
+  <div
+    id="toast-banner"
+    class="fixed top-4 left-1/2 -translate-x-1/2 z-[100] pointer-events-none opacity-0 transition-opacity duration-200 bg-slate-900/95 border border-slate-700 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-xl"
+  >
+    Gespeichert!
+  </div>
+
+  <!-- =====================================================================
+       JAVASCRIPT LOGIK
+       ===================================================================== -->
+  <script>
+    const STORAGE_KEY_STATE = 'stream_overlay_current_state_v1';
+    const STORAGE_KEY_PRESETS = 'stream_overlay_presets_v1';
+
+    // Standard-Presets gemäß Anforderungen
+    const DEFAULT_PRESETS = [
+      {
+        id: 'preset-gehalt',
+        line1: 'ICH ERRATE DEIN',
+        line2: 'NETTO-GEHALT',
+        cta: 'KOMMENTIERE BERUF UND ALTER',
+        theme: 'original'
+      },
+      {
+        id: 'preset-cmm',
+        line1: 'CHANGE MY MIND',
+        line2: 'DEINE MEINUNG ZÄHLT',
+        cta: 'SCHREIB ES IN DEN CHAT',
+        theme: 'debate'
+      },
+      {
+        id: 'preset-ama',
+        line1: 'FRAGERUNDE',
+        line2: 'STELL MIR EINE FRAGE',
+        cta: 'ALLES ERLAUBT',
+        theme: 'gaming'
+      }
+    ];
+
+    // Vordefinierte Farb-Themes
+    const THEMES = {
+      original: {
+        topBg: '#0c192c',
+        topBorder: '#1ea7fd',
+        topAccentLeft: '#1ea7fd',
+        topAccent: '#ff8c00',
+        topText: '#ffffff',
+        bottomStart: '#ffe11b',
+        bottomEnd: '#ff9d00',
+        bottomBorder: '#e07b00',
+        bottomText: '#111317',
+        ctaIcon: '#2684ff'
+      },
+      debate: {
+        topBg: '#7f1d1d',
+        topBorder: '#f87171',
+        topAccentLeft: '#f87171',
+        topAccent: '#ffffff',
+        topText: '#ffffff',
+        bottomStart: '#ffffff',
+        bottomEnd: '#e2e8f0',
+        bottomBorder: '#cbd5e1',
+        bottomText: '#991b1b',
+        ctaIcon: '#dc2626'
+      },
+      gaming: {
+        topBg: '#2e1065',
+        topBorder: '#c084fc',
+        topAccentLeft: '#c084fc',
+        topAccent: '#22d3ee',
+        topText: '#ffffff',
+        bottomStart: '#22d3ee',
+        bottomEnd: '#0284c7',
+        bottomBorder: '#0369a1',
+        bottomText: '#090d16',
+        ctaIcon: '#9333ea'
+      },
+      toxic: {
+        topBg: '#090d16',
+        topBorder: '#10b981',
+        topAccentLeft: '#10b981',
+        topAccent: '#a3e635',
+        topText: '#ffffff',
+        bottomStart: '#bef264',
+        bottomEnd: '#65a30d',
+        bottomBorder: '#4d7c0f',
+        bottomText: '#090d16',
+        ctaIcon: '#059669'
+      }
+    };
+
+    // Aktueller Anwendungszustand
+    let state = {
+      line1: 'ICH ERRATE DEIN',
+      line2: 'NETTO-GEHALT',
+      cta: 'KOMMENTIERE BERUF UND ALTER',
+      showCta: true,
+      scale: 100,
+      skew: -16,
+      align: 'center',
+      visible: true,
+      obsMode: false,
+      colors: { ...THEMES.original }
+    };
+
+    let presets = [];
+
+    // DOM-Referenzen
+    const elStage = document.getElementById('overlay-stage');
+    const elWrapper = document.getElementById('overlay-wrapper');
+    const elPreview1 = document.getElementById('preview-line1');
+    const elPreview2 = document.getElementById('preview-line2');
+    const elPreviewCta = document.getElementById('preview-cta');
+    const elRowTop = document.getElementById('row-top-wrap');
+    const elRowCta = document.getElementById('row-cta-wrap');
+
+    const inLine1 = document.getElementById('input-line1');
+    const inLine2 = document.getElementById('input-line2');
+    const inCta = document.getElementById('input-cta');
+    const inShowCta = document.getElementById('toggle-cta');
+    const inScale = document.getElementById('input-scale');
+    const lblScale = document.getElementById('scale-value-label');
+    const inSkew = document.getElementById('input-skew');
+    const lblSkew = document.getElementById('skew-value-label');
+
+    // Initialisierung
+    function init() {
+      loadFromStorage();
+      bindEvents();
+      syncUiWithState();
+      renderOverlay();
+      renderPresets();
+    }
+
+    function loadFromStorage() {
+      try {
+        const savedState = localStorage.getItem(STORAGE_KEY_STATE);
+        if (savedState) {
+          const parsed = JSON.parse(savedState);
+          state = {
+            ...state,
+            ...parsed,
+            obsMode: false, // Beim Laden immer im Editor starten, damit UI sichtbar ist
+            colors: { ...THEMES.original, ...(parsed.colors || {}) }
+          };
+        }
+      } catch (e) {
+        console.warn('Konnte Zustand nicht aus LocalStorage laden:', e);
+      }
+
+      try {
+        const savedPresets = localStorage.getItem(STORAGE_KEY_PRESETS);
+        if (savedPresets) {
+          presets = JSON.parse(savedPresets);
+        } else {
+          presets = [...DEFAULT_PRESETS];
+        }
+      } catch (e) {
+        presets = [...DEFAULT_PRESETS];
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY_STATE, JSON.stringify(state));
+      } catch (e) {
+        console.warn('Speichern fehlgeschlagen:', e);
+      }
+    }
+
+    function savePresets() {
+      try {
+        localStorage.setItem(STORAGE_KEY_PRESETS, JSON.stringify(presets));
+      } catch (e) {
+        console.warn('Presets speichern fehlgeschlagen:', e);
+      }
+    }
+
+    // Event-Listener verknüpfen
+    function bindEvents() {
+      inLine1.addEventListener('input', (e) => {
+        state.line1 = e.target.value;
+        renderOverlay();
+        saveState();
+      });
+
+      inLine2.addEventListener('input', (e) => {
+        state.line2 = e.target.value;
+        renderOverlay();
+        saveState();
+      });
+
+      inCta.addEventListener('input', (e) => {
+        state.cta = e.target.value;
+        renderOverlay();
+        saveState();
+      });
+
+      inShowCta.addEventListener('change', (e) => {
+        state.showCta = e.target.checked;
+        renderOverlay();
+        saveState();
+      });
+
+      inScale.addEventListener('input', (e) => {
+        state.scale = Number(e.target.value);
+        lblScale.textContent = `${state.scale}%`;
+        renderOverlay();
+        saveState();
+      });
+
+      inSkew.addEventListener('input', (e) => {
+        state.skew = Number(e.target.value);
+        lblSkew.textContent = `${state.skew}°`;
+        renderOverlay();
+        saveState();
+      });
+
+      // Farbwähler
+      const colorMap = [
+        ['color-top-bg', 'topBg'],
+        ['color-top-accent-left', 'topAccentLeft'],
+        ['color-top-text', 'topText'],
+        ['color-bottom-start', 'bottomStart'],
+        ['color-bottom-end', 'bottomEnd'],
+        ['color-bottom-text', 'bottomText'],
+        ['color-cta-icon', 'ctaIcon'],
+        ['color-top-accent', 'topAccent']
+      ];
+
+      colorMap.forEach(([id, key]) => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.addEventListener('input', (e) => {
+            state.colors[key] = e.target.value;
+            if (key === 'topAccentLeft') {
+              state.colors.topBorder = e.target.value;
+            }
+            if (key === 'bottomEnd') {
+              state.colors.bottomBorder = shadeColor(e.target.value, -15);
+            }
+            renderOverlay();
+            saveState();
+          });
+        }
+      });
+
+      // Tastenkürzel (H = OBS-Modus, Leertaste = Ein/Ausblenden, wenn kein Input fokussiert ist)
+      document.addEventListener('keydown', (e) => {
+        const tag = document.activeElement?.tagName?.toLowerCase();
+        const isTyping = tag === 'input' || tag === 'textarea';
+        if (isTyping) return;
+
+        if (e.key.toLowerCase() === 'h') {
+          e.preventDefault();
+          toggleObsMode(!state.obsMode);
+        } else if (e.code === 'Space') {
+          e.preventDefault();
+          toggleOverlayVisibility();
+        }
+      });
+    }
+
+    // Eingabefelder an State angleichen
+    function syncUiWithState() {
+      inLine1.value = state.line1;
+      inLine2.value = state.line2;
+      inCta.value = state.cta;
+      inShowCta.checked = state.showCta;
+      inScale.value = state.scale;
+      lblScale.textContent = `${state.scale}%`;
+      inSkew.value = state.skew ?? -16;
+      lblSkew.textContent = `${state.skew ?? -16}°`;
+
+      document.getElementById('color-top-bg').value = state.colors.topBg;
+      document.getElementById('color-top-accent-left').value = state.colors.topAccentLeft || state.colors.topBorder;
+      document.getElementById('color-top-text').value = state.colors.topText;
+      document.getElementById('color-bottom-start').value = state.colors.bottomStart;
+      document.getElementById('color-bottom-end').value = state.colors.bottomEnd;
+      document.getElementById('color-bottom-text').value = state.colors.bottomText;
+      document.getElementById('color-cta-icon').value = state.colors.ctaIcon;
+      document.getElementById('color-top-accent').value = state.colors.topAccent;
+
+      updateAlignmentButtons();
+    }
+
+    // Live-Vorschau aktualisieren
+    function renderOverlay() {
+      elPreview1.textContent = state.line1 || ' ';
+      elRowTop.style.display = state.line1.trim() === '' ? 'none' : 'block';
+
+      elPreview2.textContent = state.line2 || ' ';
+      elPreviewCta.textContent = state.cta || ' ';
+      elRowCta.style.display = state.showCta && state.cta.trim() !== '' ? 'block' : 'none';
+
+      // CSS-Variablen setzen
+      const root = document.documentElement.style;
+      const skewVal = state.skew ?? -16;
+      const leftAccentColor = state.colors.topAccentLeft || state.colors.topBorder;
+      root.setProperty('--top-bg', state.colors.topBg);
+      root.setProperty('--top-border', leftAccentColor);
+      root.setProperty('--top-accent-left', leftAccentColor);
+      root.setProperty('--top-accent-right', state.colors.topAccent);
+      root.setProperty('--top-text', state.colors.topText);
+      root.setProperty('--bottom-bg-start', state.colors.bottomStart);
+      root.setProperty('--bottom-bg-end', state.colors.bottomEnd);
+      root.setProperty('--bottom-border', state.colors.bottomBorder || shadeColor(state.colors.bottomEnd, -15));
+      root.setProperty('--bottom-text', state.colors.bottomText);
+      root.setProperty('--cta-icon-bg', state.colors.ctaIcon);
+      root.setProperty('--overlay-scale', (state.scale / 100).toFixed(2));
+      root.setProperty('--skew-angle', `${skewVal}deg`);
+      root.setProperty('--unskew-angle', `${-skewVal}deg`);
+
+      // Ausrichtung
+      elStage.classList.remove('justify-start', 'justify-center', 'justify-end');
+      if (state.align === 'top') elStage.classList.add('justify-start');
+      else if (state.align === 'bottom') elStage.classList.add('justify-end');
+      else elStage.classList.add('justify-center');
+
+      // Sichtbarkeit (Animation)
+      const animDot = document.getElementById('anim-dot');
+      const animLabel = document.getElementById('anim-label');
+      if (state.visible) {
+        elWrapper.classList.remove('is-hidden');
+        animDot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+        animLabel.textContent = 'Sichtbar';
+      } else {
+        elWrapper.classList.add('is-hidden');
+        animDot.className = 'w-2 h-2 rounded-full bg-rose-500';
+        animLabel.textContent = 'Ausgeblendet';
+      }
+    }
+
+    // OBS-Modus (Komplett transparent ohne Editor-UI)
+    function toggleObsMode(enable) {
+      state.obsMode = enable;
+      const panel = document.getElementById('editor-panel');
+      const restoreBtn = document.getElementById('obs-restore-btn');
+
+      if (enable) {
+        document.body.classList.remove('editor-mode');
+        document.body.classList.add('obs-mode');
+        panel.classList.add('hidden');
+        restoreBtn.classList.remove('hidden');
+        restoreBtn.classList.add('inline-flex');
+      } else {
+        document.body.classList.remove('obs-mode');
+        document.body.classList.add('editor-mode');
+        panel.classList.remove('hidden');
+        restoreBtn.classList.add('hidden');
+        restoreBtn.classList.remove('inline-flex');
+      }
+    }
+
+    // Ein- und Ausblenden mit Animation
+    function toggleOverlayVisibility() {
+      state.visible = !state.visible;
+      renderOverlay();
+      saveState();
+    }
+
+    // Farb-Theme anwenden
+    function applyTheme(themeKey) {
+      if (!THEMES[themeKey]) return;
+      state.colors = { ...THEMES[themeKey] };
+      syncUiWithState();
+      renderOverlay();
+      saveState();
+    }
+
+    // Ausrichtung setzen
+    function setAlignment(align) {
+      state.align = align;
+      updateAlignmentButtons();
+      renderOverlay();
+      saveState();
+    }
+
+    function updateAlignmentButtons() {
+      document.querySelectorAll('.align-btn').forEach((btn) => {
+        const isActive = btn.dataset.align === state.align;
+        btn.className = isActive
+          ? 'align-btn py-2 rounded-xl bg-sky-500/20 border border-sky-500 text-xs font-semibold text-sky-300 transition cursor-pointer'
+          : 'align-btn py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs font-semibold text-slate-300 hover:bg-slate-800 transition cursor-pointer';
+      });
+    }
+
+    // Presets rendern
+    function renderPresets() {
+      const container = document.getElementById('preset-list');
+      container.innerHTML = '';
+
+      presets.forEach((preset, idx) => {
+        const card = document.createElement('div');
+        card.className = 'group flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-950 hover:bg-slate-800/90 border border-slate-800 transition cursor-pointer';
+
+        const textWrap = document.createElement('div');
+        textWrap.className = 'min-w-0 flex-1';
+        textWrap.innerHTML = `
+          <div class="text-[11px] font-bold text-sky-400 truncate">${escapeHtml(preset.line1)}</div>
+          <div class="text-xs font-extrabold text-white truncate">${escapeHtml(preset.line2)}</div>
+          <div class="text-[10px] text-slate-400 truncate">${escapeHtml(preset.cta)}</div>
+        `;
+        textWrap.onclick = () => loadPreset(preset);
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.title = 'Preset löschen';
+        delBtn.className = 'p-1.5 rounded-lg text-slate-500 hover:text-rose-400 hover:bg-slate-900 opacity-70 group-hover:opacity-100 transition cursor-pointer';
+        delBtn.innerHTML = '✕';
+        delBtn.onclick = (e) => {
+          e.stopPropagation();
+          presets.splice(idx, 1);
+          savePresets();
+          renderPresets();
+          showToast('Preset entfernt');
+        };
+
+        card.appendChild(textWrap);
+        card.appendChild(delBtn);
+        container.appendChild(card);
+      });
+    }
+
+    function loadPreset(preset) {
+      state.line1 = preset.line1;
+      state.line2 = preset.line2;
+      state.cta = preset.cta;
+      if (preset.colors) {
+        state.colors = { ...preset.colors };
+      } else if (preset.theme && THEMES[preset.theme]) {
+        state.colors = { ...THEMES[preset.theme] };
+      }
+      syncUiWithState();
+      renderOverlay();
+      saveState();
+      showToast('Preset geladen');
+    }
+
+    function saveCurrentAsPreset() {
+      const newPreset = {
+        id: 'preset-' + Date.now(),
+        line1: state.line1 || 'NEUES THEMA',
+        line2: state.line2 || 'LIVE-TALK',
+        cta: state.cta || 'JETZT MITMACHEN',
+        colors: { ...state.colors }
+      };
+      presets.unshift(newPreset);
+      savePresets();
+      renderPresets();
+      showToast('Als neues Preset gespeichert!');
+    }
+
+    // Eigenständige, saubere OBS-HTML-Datei herunterladen
+    function downloadStandaloneObsHtml() {
+      const alignCss = state.align === 'top' ? 'flex-start' : state.align === 'bottom' ? 'flex-end' : 'center';
+      const ctaDisplay = state.showCta && state.cta.trim() !== '' ? 'block' : 'none';
+      const topDisplay = state.line1.trim() === '' ? 'none' : 'block';
+      const skewVal = state.skew ?? -16;
+      const leftAccentColor = state.colors.topAccentLeft || state.colors.topBorder;
+
+      const standaloneHtml = `<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <title>OBS Stream Overlay - ${escapeHtml(state.line2)}</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Kanit:ital,wght@0,900;1,900&display=swap" rel="stylesheet" />
@@ -17,11 +1072,11 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      justify-content: center;
+      justify-content: ${alignCss};
       padding: 2rem 1rem;
     }
     .overlay-wrapper {
-      transform: scale(1.00);
+      transform: scale(${(state.scale / 100).toFixed(2)});
       transform-origin: center center;
       display: flex;
       flex-direction: column;
@@ -29,11 +1084,11 @@
       animation: popIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
     @keyframes popIn {
-      0% { opacity: 0; transform: scale(0.85) translateY(-20px); }
-      100% { opacity: 1; transform: scale(1.00) translateY(0); }
+      0% { opacity: 0; transform: scale(${(state.scale / 100 * 0.85).toFixed(2)}) translateY(-20px); }
+      100% { opacity: 1; transform: scale(${(state.scale / 100).toFixed(2)}) translateY(0); }
     }
     .banner-top-container {
-      display: block;
+      display: ${topDisplay};
       position: relative;
       z-index: 2;
       margin-bottom: -10px;
@@ -45,8 +1100,8 @@
       left: -13px;
       bottom: 0;
       width: 34px;
-      background: #1ea7fd;
-      transform: skewX(-16deg);
+      background: ${leftAccentColor};
+      transform: skewX(${skewVal}deg);
       border-radius: 7px;
       z-index: 1;
     }
@@ -56,23 +1111,23 @@
       right: -13px;
       bottom: -3px;
       width: 34px;
-      background: #ff8c00;
-      transform: skewX(-16deg);
+      background: ${state.colors.topAccent};
+      transform: skewX(${skewVal}deg);
       border-radius: 7px;
       z-index: 1;
     }
     .banner-top {
       position: relative;
       z-index: 2;
-      background: #0c192c;
-      border: 2.5px solid #1ea7fd;
+      background: ${state.colors.topBg};
+      border: 2.5px solid ${leftAccentColor};
       border-radius: 8px;
       padding: 10px 38px;
-      transform: skewX(-16deg);
+      transform: skewX(${skewVal}deg);
       box-shadow: inset 0 2px 0 rgba(255,255,255,0.14);
     }
     .banner-top-text {
-      transform: skewX(16deg);
+      transform: skewX(${-skewVal}deg);
       font-family: 'Kanit', sans-serif;
       font-weight: 900;
       font-style: italic;
@@ -80,7 +1135,7 @@
       line-height: 1.08;
       letter-spacing: 0.03em;
       text-transform: uppercase;
-      color: #ffffff;
+      color: ${state.colors.topText};
       text-shadow: 0 3px 6px rgba(0,0,0,0.45);
       white-space: nowrap;
     }
@@ -91,15 +1146,15 @@
     }
     .banner-bottom {
       position: relative;
-      background: linear-gradient(180deg, #ffe11b 0%, #ff9d00 100%);
-      border: 3px solid #e07b00;
+      background: linear-gradient(180deg, ${state.colors.bottomStart} 0%, ${state.colors.bottomEnd} 100%);
+      border: 3px solid ${state.colors.bottomBorder};
       border-radius: 12px;
       padding: 14px 48px;
-      transform: skewX(-16deg);
-      box-shadow: 0 6px 0 #e07b00, inset 0 3px 0 rgba(255,255,255,0.55);
+      transform: skewX(${skewVal}deg);
+      box-shadow: 0 6px 0 ${state.colors.bottomBorder}, inset 0 3px 0 rgba(255,255,255,0.55);
     }
     .banner-bottom-text {
-      transform: skewX(16deg);
+      transform: skewX(${-skewVal}deg);
       font-family: 'Kanit', sans-serif;
       font-weight: 900;
       font-style: italic;
@@ -107,12 +1162,12 @@
       line-height: 1.04;
       letter-spacing: 0.02em;
       text-transform: uppercase;
-      color: #111317;
+      color: ${state.colors.bottomText};
       text-shadow: 0 2px 0 rgba(255,255,255,0.35);
       white-space: nowrap;
     }
     .banner-cta-container {
-      display: block;
+      display: ${ctaDisplay};
       position: relative;
       z-index: 4;
       margin-top: 14px;
@@ -132,7 +1187,7 @@
       width: 34px;
       height: 34px;
       border-radius: 8px;
-      background: #2684ff;
+      background: ${state.colors.ctaIcon};
       display: flex;
       align-items: center;
       justify-content: center;
@@ -155,12 +1210,12 @@
       <div class="banner-top-accent-left"></div>
       <div class="banner-top-accent-right"></div>
       <div class="banner-top">
-        <div class="banner-top-text">ICH ERRATE DEIN</div>
+        <div class="banner-top-text">${escapeHtml(state.line1)}</div>
       </div>
     </div>
     <div class="banner-bottom-container">
       <div class="banner-bottom">
-        <div class="banner-bottom-text">NETTO-GEHALT</div>
+        <div class="banner-bottom-text">${escapeHtml(state.line2)}</div>
       </div>
     </div>
     <div class="banner-cta-container">
@@ -168,14 +1223,97 @@
         <div class="cta-icon-box">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
             <path d="M4 5.5C4 4.11929 5.11929 3 6.5 3H17.5C18.8807 3 20 4.11929 20 5.5V14.5C20 15.8807 18.8807 17 17.5 17H9.41421L5.70711 20.7071C5.07714 21.3371 4 20.8909 4 20V5.5Z" fill="white"/>
-            <circle cx="8.5" cy="10" r="1.35" fill="#2684ff"/>
-            <circle cx="12" cy="10" r="1.35" fill="#2684ff"/>
-            <circle cx="15.5" cy="10" r="1.35" fill="#2684ff"/>
+            <circle cx="8.5" cy="10" r="1.35" fill="${state.colors.ctaIcon}"/>
+            <circle cx="12" cy="10" r="1.35" fill="${state.colors.ctaIcon}"/>
+            <circle cx="15.5" cy="10" r="1.35" fill="${state.colors.ctaIcon}"/>
           </svg>
         </div>
-        <div class="banner-cta-text">KOMMENTIERE BERUF UND ALTER</div>
+        <div class="banner-cta-text">${escapeHtml(state.cta)}</div>
       </div>
     </div>
   </div>
+</body>
+</html>`;
+
+      const blob = new Blob([standaloneHtml], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `obs-overlay-${slugify(state.line2 || 'banner')}.html`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('OBS-HTML-Datei heruntergeladen!');
+    }
+
+    // Konfiguration in Zwischenablage kopieren (kompatibel mit iFrames)
+    function copyConfigJson() {
+      const jsonStr = JSON.stringify(state, null, 2);
+      const tempArea = document.createElement('textarea');
+      tempArea.value = jsonStr;
+      tempArea.style.position = 'fixed';
+      tempArea.style.opacity = '0';
+      document.body.appendChild(tempArea);
+      tempArea.select();
+      try {
+        document.execCommand('copy');
+        showToast('Konfiguration in Zwischenablage kopiert!');
+      } catch (err) {
+        showToast('Kopieren nicht möglich');
+      }
+      document.body.removeChild(tempArea);
+    }
+
+    // Hilfsfunktionen
+    function showToast(msg) {
+      const toast = document.getElementById('toast-banner');
+      toast.textContent = msg;
+      toast.classList.remove('opacity-0');
+      toast.classList.add('opacity-100');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        toast.classList.remove('opacity-100');
+        toast.classList.add('opacity-0');
+      }, 2200);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function slugify(str) {
+      return String(str)
+        .toLowerCase()
+        .replace(/[^a-z0-9äöüß]+/g, '-')
+        .replace(/^-+|-+$/g, '') || 'stream';
+    }
+
+    function shadeColor(hex, percent) {
+      let num = parseInt(hex.replace('#', ''), 16);
+      let amt = Math.round(2.55 * percent);
+      let R = (num >> 16) + amt;
+      let G = ((num >> 8) & 0x00ff) + amt;
+      let B = (num & 0x0000ff) + amt;
+      return (
+        '#' +
+        (
+          0x1000000 +
+          (R < 255 ? (R < 1 ? 0 : R) : 255) * 0x10000 +
+          (G < 255 ? (G < 1 ? 0 : G) : 255) * 0x100 +
+          (B < 255 ? (B < 1 ? 0 : B) : 255)
+        )
+          .toString(16)
+          .slice(1)
+      );
+    }
+
+    // Starten
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
 </body>
 </html>
